@@ -1,0 +1,13 @@
+a: int = 10
+b: int = 3
+printf(a + b)
+printf(a - b)
+printf(a * b)
+printf(a // b)
+printf(a % b)
+printf(a ** b)
+printf(absf(-42))
+printf(powf(2, 8))
+printf(minf(a, b, -5))
+printf(maxf(a, b, -5))
+printf(strf(a) + " + " + strf(b))

@@ -45,10 +45,14 @@ impl<'a> LexCursor<'a> {
         self.input[self.position..].chars().next()
     }
 
+    fn advance(&mut self, ch: char) {
+        self.position += ch.len_utf8();
+    }
+
     fn skip_whitespace(&mut self) {
         while let Some(ch) = self.peek_char() {
             if ch.is_whitespace() {
-                self.position += ch.len_utf8();
+                self.advance(ch);
             } else {
                 break;
             }
@@ -62,49 +66,83 @@ impl<'a> LexCursor<'a> {
             return Ok(Token::Eof);
         };
 
-        match ch {
+        let token = match ch {
             ':' => {
-                self.position += ch.len_utf8();
-                Ok(Token::Colon)
+                self.advance(ch);
+                Token::Colon
+            }
+            ',' => {
+                self.advance(ch);
+                Token::Comma
             }
             '(' => {
-                self.position += ch.len_utf8();
-                Ok(Token::ParenOpen)
+                self.advance(ch);
+                Token::ParenOpen
             }
             ')' => {
-                self.position += ch.len_utf8();
-                Ok(Token::ParenClose)
+                self.advance(ch);
+                Token::ParenClose
             }
             '=' => {
-                self.position += ch.len_utf8();
-                Ok(Token::Assign)
+                self.advance(ch);
+                Token::Assign
+            }
+            '+' => {
+                self.advance(ch);
+                Token::Plus
             }
             '-' => {
-                self.position += ch.len_utf8();
-                Ok(Token::Minus)
+                self.advance(ch);
+                Token::Minus
             }
-            '"' => self.read_string(),
-            '0'..='9' => self.read_number(),
-            'a'..='z' | 'A'..='Z' | '_' => Ok(self.read_identifier_or_type()),
-            other => Err(CompileError::UnexpectedCharacter {
-                ch: other,
-                byte_offset: self.position,
-            }),
-        }
+            '%' => {
+                self.advance(ch);
+                Token::Percent
+            }
+            '*' => {
+                self.advance(ch);
+                if self.peek_char() == Some('*') {
+                    self.advance('*');
+                    Token::DoubleStar
+                } else {
+                    Token::Star
+                }
+            }
+            '/' => {
+                self.advance(ch);
+                if self.peek_char() == Some('/') {
+                    self.advance('/');
+                    Token::DoubleSlash
+                } else {
+                    Token::Slash
+                }
+            }
+            '"' => return self.read_string(),
+            '0'..='9' => return self.read_number(),
+            'a'..='z' | 'A'..='Z' | '_' => return Ok(self.read_identifier_or_type()),
+            other => {
+                return Err(CompileError::UnexpectedCharacter {
+                    ch: other,
+                    byte_offset: self.position,
+                });
+            }
+        };
+
+        Ok(token)
     }
 
     fn read_string(&mut self) -> Result<Token, CompileError> {
         let quote_offset = self.position;
-        self.position += '"'.len_utf8();
+        self.advance('"');
         let start = self.position;
 
         while let Some(ch) = self.peek_char() {
             if ch == '"' {
                 let literal = self.input[start..self.position].to_string();
-                self.position += ch.len_utf8();
+                self.advance(ch);
                 return Ok(Token::StringLiteral(literal));
             }
-            self.position += ch.len_utf8();
+            self.advance(ch);
         }
 
         Err(CompileError::UnterminatedString {
@@ -117,7 +155,7 @@ impl<'a> LexCursor<'a> {
 
         while let Some(ch) = self.peek_char() {
             if ch.is_ascii_digit() {
-                self.position += ch.len_utf8();
+                self.advance(ch);
             } else {
                 break;
             }
@@ -142,7 +180,7 @@ impl<'a> LexCursor<'a> {
 
         while let Some(ch) = self.peek_char() {
             if ch.is_alphanumeric() || ch == '_' {
-                self.position += ch.len_utf8();
+                self.advance(ch);
             } else {
                 break;
             }
@@ -151,8 +189,6 @@ impl<'a> LexCursor<'a> {
         let word = &self.input[start..self.position];
         match word {
             "printf" => Token::KeywordPrintf,
-            "inputf" => Token::KeywordInputf,
-            "typef" => Token::KeywordTypef,
             _ if DataType::from_str(word).is_ok() => Token::Type(word.to_string()),
             _ => Token::Identifier(word.to_string()),
         }

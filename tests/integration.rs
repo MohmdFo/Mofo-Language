@@ -343,3 +343,102 @@ fn test_typef_errors() {
         .expect_err("typef(missing) must fail");
     assert_eq!(undef.to_string(), "Execution Error: Undefined variable: missing");
 }
+
+#[test]
+fn test_int_arithmetic_operators_and_precedence() {
+    let source = "\
+a: int = 2 + 3 * 4
+b: int = (2 + 3) * 4
+c: int = -2 ** 2
+d: int = (-2) ** 2
+e: int = 2 ** 3 ** 2
+f: int = +(-5) + --3
+printf(a)
+printf(b)
+printf(c)
+printf(d)
+printf(e)
+printf(f)
+printf(10 - 3 - 2)
+printf(2 ** 3 * 2)";
+
+    let output = run_source_captured(source).expect("arithmetic should succeed");
+    assert_eq!(output, vec!["14", "20", "-4", "4", "512", "-2", "5", "16"]);
+}
+
+#[test]
+fn test_python_floor_division_and_modulo_semantics() {
+    let source = "\
+printf(7 / 2)
+printf(7 // 2)
+printf(-7 // 2)
+printf(-7 % 2)
+printf(7 // -2)
+printf(7 % -2)
+printf(-7 // -2)
+printf(-7 % -2)";
+
+    let output = run_source_captured(source).expect("floor div/mod should succeed");
+    assert_eq!(output, vec!["3", "3", "-4", "1", "-4", "-1", "3", "-1"]);
+}
+
+#[test]
+fn test_int_builtin_functions() {
+    let source = "\
+age: int = intf(inputf(\"Age: \"))
+next_age: int = age + 1
+label: str = \"Next: \" + strf(next_age)
+printf(label)
+printf(intf())
+printf(intf(\"  -42  \"))
+printf(strf())
+printf(absf(-99))
+printf(powf(2, 10))
+printf(powf(-2, 3, 5))
+printf(minf(9, -3, 4, 0))
+printf(maxf(9, -3, 4, 0))";
+
+    let output = run_source_with_input(source, vec!["24\n".to_string()])
+        .expect("int builtins should succeed");
+
+    assert_eq!(
+        output.lines(),
+        vec!["Next: 25", "0", "-42", "", "99", "1024", "2", "-3", "9"]
+    );
+    assert!(output.raw().starts_with("Age: Next: 25\n"));
+}
+
+#[test]
+fn test_int_operations_errors_and_edge_cases() {
+    let div_zero = run_source_captured("x: int = 10 / 0").expect_err("div by zero must fail");
+    assert!(div_zero.to_string().contains("ZeroDivisionError"));
+
+    let mod_zero = run_source_captured("x: int = 10 % 0").expect_err("mod by zero must fail");
+    assert!(mod_zero.to_string().contains("ZeroDivisionError"));
+
+    let bad_op = run_source_captured("x: int = 1 + \"a\"").expect_err("int + str must fail");
+    assert!(bad_op.to_string().contains("Unsupported operand type(s)"));
+
+    let bad_unary = run_source_captured("x: int = -\"a\"").expect_err("unary - on str must fail");
+    assert!(bad_unary.to_string().contains("Bad operand type for unary '-'"));
+
+    let bad_intf = run_source_captured("x: int = intf(\"abc\")").expect_err("intf(\"abc\") must fail");
+    assert!(bad_intf.to_string().contains("ValueError"));
+
+    let bad_absf = run_source_captured("x: int = absf(\"abc\")").expect_err("absf(\"abc\") must fail");
+    assert!(bad_absf.to_string().contains("Invalid argument type for absf()"));
+
+    let bad_arity = run_source_captured("x: int = powf(2)").expect_err("powf(2) must fail");
+    assert!(bad_arity.to_string().contains("powf() expected 2 or 3 argument(s), got 1."));
+
+    let unknown_fn = run_source_captured("x: int = foo(1)").expect_err("unknown fn must fail");
+    assert!(unknown_fn.to_string().contains("Unknown function 'foo'"));
+
+    let min_i64 = run_source_captured("m: int = -9223372036854775808\nprintf(m % -1)")
+        .expect("i64::MIN % -1 should return 0 without panic");
+    assert_eq!(min_i64, vec!["0"]);
+
+    let abs_overflow = run_source_captured("m: int = -9223372036854775808\nprintf(absf(m))")
+        .expect_err("absf(i64::MIN) must overflow cleanly");
+    assert!(abs_overflow.to_string().contains("OverflowError"));
+}

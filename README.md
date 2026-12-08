@@ -123,6 +123,15 @@ sudo dpkg -i mofo_0.2.0_amd64.deb
   <class 'int'>
   <class 'type'>
   ```
+- **Integer Operations & Built-in Math/Conversion Functions**:
+  - **Operators**: `+`, `-`, `*`, `/`, `//` (floor division), `%` (floor modulo), `**` (power), unary `+`/`-`, and `()` grouping.
+  - **Functions**: `intf([x])`, `strf([x])`, `absf(x)`, `powf(base, exp[, mod])`, `minf(a, ...)`, `maxf(a, ...)`.
+  ```mofo
+  sum: int = (10 + 5) * 2
+  power: int = powf(2, 8)
+  parsed: int = intf("42")
+  printf(absf(-sum))
+  ```
 - **Printing (`printf`)**:
   ```mofo
   printf(expression)
