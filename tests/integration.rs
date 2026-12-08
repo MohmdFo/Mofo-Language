@@ -147,7 +147,7 @@ fn test_cli_binary_exit_codes_and_examples() {
     assert!(version.status.success());
     assert_eq!(
         String::from_utf8_lossy(&version.stdout).trim(),
-        "Mofo Language 0.1.0"
+        "Mofo Language 0.2.0"
     );
 
     let valid = Command::new(bin)

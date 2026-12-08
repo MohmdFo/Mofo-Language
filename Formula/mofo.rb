@@ -4,7 +4,7 @@
 class Mofo < Formula
   desc "Static-typed, interpreted programming language inspired by Python"
   homepage "https://github.com/MohmdFo/Mofo-Language"
-  version "0.1.0"
+  version "0.2.0"
   license "MIT"
 
   on_macos do

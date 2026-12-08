@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Mofo Language Logo" width="180" />
+</p>
+
 # Mofo Language
 
 Mofo Language is a static-typed, interpreted programming language inspired by Python. It offers Python-like syntax with built-in support for `printf` and static typing. Variables must be declared with their type during assignment.
@@ -16,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/MohmdFo/Mofo-Language/main/scripts/
 ```
 Optionally pin a version or custom directory:
 ```bash
-MOFO_VERSION=0.1.0 MOFO_INSTALL_DIR="$HOME/.local/bin" \
+MOFO_VERSION=0.2.0 MOFO_INSTALL_DIR="$HOME/.local/bin" \
   curl -fsSL https://raw.githubusercontent.com/MohmdFo/Mofo-Language/main/scripts/install.sh | sh
 ```
 
@@ -30,7 +34,7 @@ brew install MohmdFo/mofo/mofo
 ### Debian / Ubuntu (`.deb`)
 Download `mofo_<version>_amd64.deb` from [Releases](https://github.com/MohmdFo/Mofo-Language/releases) and install:
 ```bash
-sudo dpkg -i mofo_0.1.0_amd64.deb
+sudo dpkg -i mofo_0.2.0_amd64.deb
 ```
 
 ### Windows (Installer or `.zip`)
@@ -57,7 +61,7 @@ sudo dpkg -i mofo_0.1.0_amd64.deb
    ```
    Expected output:
    ```plaintext
-   Mofo Language 0.1.0
+   Mofo Language 0.2.0
    ```
 
 ## Usage

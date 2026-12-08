@@ -13,7 +13,7 @@ use crate::runtime::adapters::wiring::build_execution_service::{
 use crate::runtime::helpers::dtos::ExecuteProgramRequest;
 use crate::shared::errors::MofoError;
 
-pub const VERSION: &str = "Mofo Language 0.1.0";
+pub const VERSION: &str = "Mofo Language 0.2.0";
 
 /// Driving CLI adapter: parses arguments, wires bounded-context services, and runs a `.mofo` file.
 pub fn run_cli(args: &[String]) -> Result<(), MofoError> {
