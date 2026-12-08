@@ -107,6 +107,10 @@ impl ExecutionService {
                 }
                 Ok(Value::Str(self.input.read_line()?))
             }
+            EvalExpr::TypeCall(inner) => {
+                let value = self.evaluate(inner)?;
+                Ok(Value::Type(value.data_type()))
+            }
         }
     }
 }

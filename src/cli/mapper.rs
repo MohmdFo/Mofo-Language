@@ -34,5 +34,6 @@ fn map_expression(expr: Expression) -> EvalExpr {
         Expression::InputCall(prompt) => {
             EvalExpr::InputCall(prompt.map(|inner| Box::new(map_expression(*inner))))
         }
+        Expression::TypeCall(inner) => EvalExpr::TypeCall(Box::new(map_expression(*inner))),
     }
 }

@@ -7,6 +7,7 @@ use crate::shared::enums::DataType;
 pub enum Value {
     Str(String),
     Int(i64),
+    Type(DataType),
 }
 
 impl Value {
@@ -15,6 +16,7 @@ impl Value {
         match self {
             Self::Str(_) => DataType::Str,
             Self::Int(_) => DataType::Int,
+            Self::Type(_) => DataType::Type,
         }
     }
 }
@@ -24,6 +26,7 @@ impl fmt::Display for Value {
         match self {
             Self::Str(s) => f.write_str(s),
             Self::Int(n) => write!(f, "{}", n),
+            Self::Type(dt) => write!(f, "<class '{}'>", dt),
         }
     }
 }

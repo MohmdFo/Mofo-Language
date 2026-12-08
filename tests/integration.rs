@@ -285,3 +285,61 @@ fn test_int_literal_overflow_returns_parse_error() {
         .expect_err("overflowing i64 literal must fail");
     assert!(err.to_string().contains("Invalid integer literal"));
 }
+
+#[test]
+fn test_typef_for_literals_variables_and_nested_calls() {
+    let source = "\
+name: str = \"Mofo\"
+age: int = -42
+t: type = typef(age)
+printf(typef(\"hello\"))
+printf(typef(100))
+printf(typef(name))
+printf(t)
+printf(typef(t))
+printf(typef(typef(100)))";
+
+    let output = run_source_captured(source).expect("typef program should execute");
+    assert_eq!(
+        output,
+        vec![
+            "<class 'str'>",
+            "<class 'int'>",
+            "<class 'str'>",
+            "<class 'int'>",
+            "<class 'type'>",
+            "<class 'type'>",
+        ]
+    );
+}
+
+#[test]
+fn test_typef_with_inputf_and_standalone() {
+    let source = "\
+typef(42)
+printf(typef(inputf(\"Enter: \")))";
+
+    let output = run_source_with_input(source, vec!["hello\n".to_string()])
+        .expect("typef(inputf(...)) should succeed");
+
+    assert_eq!(output.lines(), vec!["<class 'str'>"]);
+    assert_eq!(output.raw(), "Enter: <class 'str'>\n");
+}
+
+#[test]
+fn test_typef_errors() {
+    let missing_arg = run_source_captured("printf(typef())")
+        .expect_err("typef() without argument must fail to parse");
+    assert!(missing_arg.to_string().contains("Parsing Error:"));
+
+    let type_mismatch = run_source_captured("s: str = typef(42)")
+        .expect_err("assigning typef(42) to str must fail");
+    assert_eq!(
+        type_mismatch.to_string(),
+        "Execution Error: Type mismatch for variable 's': expected 'str', got 'type'."
+    );
+
+    let undef = run_source_captured("printf(typef(missing))")
+        .expect_err("typef(missing) must fail");
+    assert_eq!(undef.to_string(), "Execution Error: Undefined variable: missing");
+}

@@ -1,0 +1,6 @@
+name: str = "Mofo"
+age: int = 25
+t: type = typef(age)
+printf(typef(name))
+printf(t)
+printf(typef(t))

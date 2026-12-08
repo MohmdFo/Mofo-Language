@@ -17,6 +17,7 @@ pub enum Expression {
     StringLiteral(String),
     IntLiteral(i64),
     InputCall(Option<Box<Expression>>),
+    TypeCall(Box<Expression>),
 }
 
 /// Parsed program unit containing ordered statements.

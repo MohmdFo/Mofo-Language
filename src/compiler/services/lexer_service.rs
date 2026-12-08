@@ -152,6 +152,7 @@ impl<'a> LexCursor<'a> {
         match word {
             "printf" => Token::KeywordPrintf,
             "inputf" => Token::KeywordInputf,
+            "typef" => Token::KeywordTypef,
             _ if DataType::from_str(word).is_ok() => Token::Type(word.to_string()),
             _ => Token::Identifier(word.to_string()),
         }

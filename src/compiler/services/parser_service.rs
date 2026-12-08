@@ -56,8 +56,8 @@ impl<'a> ParseCursor<'a> {
     fn parse_statement(&mut self) -> Result<ASTNode, CompileError> {
         match self.current_token() {
             Some(Token::KeywordPrintf) => self.parse_print_statement(),
-            Some(Token::KeywordInputf) => {
-                let expr = self.parse_input_call()?;
+            Some(Token::KeywordInputf | Token::KeywordTypef) => {
+                let expr = self.parse_expression()?;
                 Ok(ASTNode::ExpressionStatement(Box::new(expr)))
             }
             Some(Token::Identifier(_)) => self.parse_assignment(),
@@ -68,11 +68,27 @@ impl<'a> ParseCursor<'a> {
     }
 
     fn parse_print_statement(&mut self) -> Result<ASTNode, CompileError> {
-        self.consume(); // 'printf'
-        self.expect(&Token::ParenOpen, "Expected '(' after 'printf'.")?;
-        let expression = self.parse_expression()?;
-        self.expect(&Token::ParenClose, "Expected ')' after printf argument.")?;
+        let expression = self.parse_single_arg_call("printf")?;
         Ok(ASTNode::PrintStatement(Box::new(expression)))
+    }
+
+    fn parse_single_arg_call(&mut self, fn_name: &str) -> Result<Expression, CompileError> {
+        self.consume(); // keyword
+        self.expect(
+            &Token::ParenOpen,
+            &format!("Expected '(' after '{}'.", fn_name),
+        )?;
+        let argument = self.parse_expression()?;
+        self.expect(
+            &Token::ParenClose,
+            &format!("Expected ')' after {} argument.", fn_name),
+        )?;
+        Ok(argument)
+    }
+
+    fn parse_type_call(&mut self) -> Result<Expression, CompileError> {
+        let argument = self.parse_single_arg_call("typef")?;
+        Ok(Expression::TypeCall(Box::new(argument)))
     }
 
     fn parse_input_call(&mut self) -> Result<Expression, CompileError> {
@@ -118,8 +134,10 @@ impl<'a> ParseCursor<'a> {
                 Ok(expr)
             }
             Some(Token::KeywordInputf) => self.parse_input_call(),
+            Some(Token::KeywordTypef) => self.parse_type_call(),
             _ => Err(CompileError::ParseError(
-                "Expected a literal, variable name, or 'inputf(...)' expression.".to_string(),
+                "Expected a literal, variable name, or 'inputf(...)'/'typef(...)' expression."
+                    .to_string(),
             )),
         }
     }

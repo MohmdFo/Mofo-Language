@@ -9,7 +9,7 @@ src/
 ├── lib.rs                           # Crate root exposing contexts & shared
 ├── main.rs                          # Thin binary entrypoint
 ├── shared/                          # Cross-cutting primitives (no business use-cases)
-│   ├── enums.rs                     # DataType (str, int)
+│   ├── enums.rs                     # DataType (str, int, type)
 │   └── errors.rs                    # MofoError & CLI exit codes
 ├── cli/                             # Driving CLI adapter & composition root
 │   ├── mapper.rs                    # Maps compiler AST -> runtime instructions

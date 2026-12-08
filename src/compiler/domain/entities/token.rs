@@ -3,6 +3,7 @@
 pub enum Token {
     KeywordPrintf,
     KeywordInputf,
+    KeywordTypef,
     Identifier(String),
     StringLiteral(String),
     IntLiteral(String),
