@@ -1,0 +1,144 @@
+use crate::compiler::domain::entities::ast::{ASTNode, Expression, Program};
+use crate::compiler::domain::entities::token::Token;
+use crate::compiler::domain::exceptions::compile_error::CompileError;
+
+/// Pure syntax analysis service converting tokens into a `Program` AST.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ParserService;
+
+impl ParserService {
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Parses a slice of tokens into a `Program`.
+    pub fn parse_program(&self, tokens: &[Token]) -> Result<Program, CompileError> {
+        let mut cursor = ParseCursor::new(tokens);
+        let mut statements = Vec::new();
+
+        while let Some(token) = cursor.current_token() {
+            if *token == Token::Eof {
+                break;
+            }
+            statements.push(cursor.parse_statement()?);
+        }
+
+        Ok(Program { statements })
+    }
+}
+
+struct ParseCursor<'a> {
+    tokens: &'a [Token],
+    position: usize,
+}
+
+impl<'a> ParseCursor<'a> {
+    fn new(tokens: &'a [Token]) -> Self {
+        Self { tokens, position: 0 }
+    }
+
+    fn current_token(&self) -> Option<&Token> {
+        self.tokens.get(self.position)
+    }
+
+    fn consume(&mut self) {
+        self.position += 1;
+    }
+
+    fn parse_statement(&mut self) -> Result<ASTNode, CompileError> {
+        match self.current_token() {
+            Some(Token::KeywordPrintf) => self.parse_print_statement(),
+            Some(Token::Identifier(_)) => self.parse_assignment(),
+            _ => Err(CompileError::ParseError(
+                "Unexpected token at the start of the statement.".to_string(),
+            )),
+        }
+    }
+
+    fn parse_print_statement(&mut self) -> Result<ASTNode, CompileError> {
+        self.consume(); // 'printf'
+
+        if self.current_token() != Some(&Token::ParenOpen) {
+            return Err(CompileError::ParseError(
+                "Expected '(' after 'printf'.".to_string(),
+            ));
+        }
+        self.consume();
+
+        let expression = match self.current_token() {
+            Some(Token::StringLiteral(value)) => {
+                let expr = Expression::StringLiteral(value.clone());
+                self.consume();
+                expr
+            }
+            Some(Token::Identifier(name)) => {
+                let expr = Expression::Variable(name.clone());
+                self.consume();
+                expr
+            }
+            _ => {
+                return Err(CompileError::ParseError(
+                    "Expected a string literal or variable name.".to_string(),
+                ));
+            }
+        };
+
+        if self.current_token() != Some(&Token::ParenClose) {
+            return Err(CompileError::ParseError(
+                "Expected ')' after printf argument.".to_string(),
+            ));
+        }
+        self.consume();
+
+        Ok(ASTNode::PrintStatement(Box::new(expression)))
+    }
+
+    fn parse_assignment(&mut self) -> Result<ASTNode, CompileError> {
+        let Some(Token::Identifier(name)) = self.current_token() else {
+            return Err(CompileError::ParseError(
+                "Expected a variable name.".to_string(),
+            ));
+        };
+        let variable_name = name.clone();
+        self.consume();
+
+        if self.current_token() != Some(&Token::Colon) {
+            return Err(CompileError::ParseError(format!(
+                "Expected ':' after variable name '{}'.",
+                variable_name
+            )));
+        }
+        self.consume();
+
+        let Some(Token::Type(var_type)) = self.current_token() else {
+            return Err(CompileError::ParseError(
+                "Expected a type after ':'.".to_string(),
+            ));
+        };
+        let variable_type = var_type.clone();
+        self.consume();
+
+        if self.current_token() != Some(&Token::Assign) {
+            return Err(CompileError::ParseError(format!(
+                "Expected '=' after variable type '{}' for '{}'.",
+                variable_type, variable_name
+            )));
+        }
+        self.consume();
+
+        let Some(Token::StringLiteral(value)) = self.current_token() else {
+            return Err(CompileError::ParseError(format!(
+                "Expected a string literal as the value for variable '{}'.",
+                variable_name
+            )));
+        };
+        let variable_value = value.clone();
+        self.consume();
+
+        Ok(ASTNode::Assignment {
+            name: variable_name,
+            var_type: variable_type,
+            value: variable_value,
+        })
+    }
+}
