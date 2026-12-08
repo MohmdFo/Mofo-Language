@@ -2,10 +2,11 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Instruction {
     Print(EvalExpr),
+    Evaluate(EvalExpr),
     Assign {
         name: String,
         var_type: String,
-        value: String,
+        value: EvalExpr,
     },
 }
 
@@ -14,4 +15,5 @@ pub enum Instruction {
 pub enum EvalExpr {
     Variable(String),
     StringLiteral(String),
+    InputCall(Option<Box<EvalExpr>>),
 }

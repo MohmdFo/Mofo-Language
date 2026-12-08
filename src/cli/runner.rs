@@ -6,8 +6,9 @@ use crate::compiler::adapters::wiring::build_compile_service::{
 };
 use crate::compiler::domain::exceptions::compile_error::CompileError;
 use crate::compiler::helpers::dtos::{CompileFileRequest, CompileSourceRequest};
+use crate::runtime::adapters::memory::output_writer::OutputBuffer;
 use crate::runtime::adapters::wiring::build_execution_service::{
-    build_buffered_execution_service, build_execution_service,
+    build_buffered_execution_service_with_input, build_execution_service,
 };
 use crate::runtime::helpers::dtos::ExecuteProgramRequest;
 use crate::shared::errors::MofoError;
@@ -55,6 +56,11 @@ pub fn run_cli(args: &[String]) -> Result<(), MofoError> {
 
 /// Compiles and executes raw source text using in-memory adapters, returning captured output lines.
 pub fn run_source_captured(source: &str) -> Result<Vec<String>, MofoError> {
+    Ok(run_source_with_input(source, Vec::new())?.lines())
+}
+
+/// Compiles and executes raw source text with pre-seeded input lines, returning full output buffer.
+pub fn run_source_with_input(source: &str, inputs: Vec<String>) -> Result<OutputBuffer, MofoError> {
     let compile_service = build_in_memory_compile_service(HashMap::new());
     let compiled = compile_service
         .compile_source(CompileSourceRequest {
@@ -63,12 +69,13 @@ pub fn run_source_captured(source: &str) -> Result<Vec<String>, MofoError> {
         .map_err(map_compile_error)?;
 
     let instructions = program_to_instructions(compiled.program);
-    let (mut execution_service, output_buffer) = build_buffered_execution_service();
+    let (mut execution_service, output_buffer) =
+        build_buffered_execution_service_with_input(inputs);
     execution_service
         .execute_program(ExecuteProgramRequest { instructions })
         .map_err(|err| MofoError::Runtime(err.to_string()))?;
 
-    Ok(output_buffer.lines())
+    Ok(output_buffer)
 }
 
 fn map_compile_error(err: CompileError) -> MofoError {

@@ -45,9 +45,21 @@ impl<'a> ParseCursor<'a> {
         self.position += 1;
     }
 
+    fn expect(&mut self, expected: &Token, message: &str) -> Result<(), CompileError> {
+        if self.current_token() != Some(expected) {
+            return Err(CompileError::ParseError(message.to_string()));
+        }
+        self.consume();
+        Ok(())
+    }
+
     fn parse_statement(&mut self) -> Result<ASTNode, CompileError> {
         match self.current_token() {
             Some(Token::KeywordPrintf) => self.parse_print_statement(),
+            Some(Token::KeywordInputf) => {
+                let expr = self.parse_input_call()?;
+                Ok(ASTNode::ExpressionStatement(Box::new(expr)))
+            }
             Some(Token::Identifier(_)) => self.parse_assignment(),
             _ => Err(CompileError::ParseError(
                 "Unexpected token at the start of the statement.".to_string(),
@@ -57,40 +69,44 @@ impl<'a> ParseCursor<'a> {
 
     fn parse_print_statement(&mut self) -> Result<ASTNode, CompileError> {
         self.consume(); // 'printf'
+        self.expect(&Token::ParenOpen, "Expected '(' after 'printf'.")?;
+        let expression = self.parse_expression()?;
+        self.expect(&Token::ParenClose, "Expected ')' after printf argument.")?;
+        Ok(ASTNode::PrintStatement(Box::new(expression)))
+    }
 
-        if self.current_token() != Some(&Token::ParenOpen) {
-            return Err(CompileError::ParseError(
-                "Expected '(' after 'printf'.".to_string(),
-            ));
-        }
-        self.consume();
+    fn parse_input_call(&mut self) -> Result<Expression, CompileError> {
+        self.consume(); // 'inputf'
+        self.expect(&Token::ParenOpen, "Expected '(' after 'inputf'.")?;
 
-        let expression = match self.current_token() {
+        let prompt = if self.current_token() == Some(&Token::ParenClose) {
+            None
+        } else {
+            Some(Box::new(self.parse_expression()?))
+        };
+
+        self.expect(&Token::ParenClose, "Expected ')' after inputf argument.")?;
+        Ok(Expression::InputCall(prompt))
+    }
+
+    fn parse_expression(&mut self) -> Result<Expression, CompileError> {
+        match self.current_token() {
             Some(Token::StringLiteral(value)) => {
                 let expr = Expression::StringLiteral(value.clone());
                 self.consume();
-                expr
+                Ok(expr)
             }
             Some(Token::Identifier(name)) => {
                 let expr = Expression::Variable(name.clone());
                 self.consume();
-                expr
+                Ok(expr)
             }
-            _ => {
-                return Err(CompileError::ParseError(
-                    "Expected a string literal or variable name.".to_string(),
-                ));
-            }
-        };
-
-        if self.current_token() != Some(&Token::ParenClose) {
-            return Err(CompileError::ParseError(
-                "Expected ')' after printf argument.".to_string(),
-            ));
+            Some(Token::KeywordInputf) => self.parse_input_call(),
+            _ => Err(CompileError::ParseError(
+                "Expected a string literal, variable name, or 'inputf(...)' expression."
+                    .to_string(),
+            )),
         }
-        self.consume();
-
-        Ok(ASTNode::PrintStatement(Box::new(expression)))
     }
 
     fn parse_assignment(&mut self) -> Result<ASTNode, CompileError> {
@@ -102,13 +118,10 @@ impl<'a> ParseCursor<'a> {
         let variable_name = name.clone();
         self.consume();
 
-        if self.current_token() != Some(&Token::Colon) {
-            return Err(CompileError::ParseError(format!(
-                "Expected ':' after variable name '{}'.",
-                variable_name
-            )));
-        }
-        self.consume();
+        self.expect(
+            &Token::Colon,
+            &format!("Expected ':' after variable name '{}'.", variable_name),
+        )?;
 
         let Some(Token::Type(var_type)) = self.current_token() else {
             return Err(CompileError::ParseError(
@@ -118,27 +131,20 @@ impl<'a> ParseCursor<'a> {
         let variable_type = var_type.clone();
         self.consume();
 
-        if self.current_token() != Some(&Token::Assign) {
-            return Err(CompileError::ParseError(format!(
+        self.expect(
+            &Token::Assign,
+            &format!(
                 "Expected '=' after variable type '{}' for '{}'.",
                 variable_type, variable_name
-            )));
-        }
-        self.consume();
+            ),
+        )?;
 
-        let Some(Token::StringLiteral(value)) = self.current_token() else {
-            return Err(CompileError::ParseError(format!(
-                "Expected a string literal as the value for variable '{}'.",
-                variable_name
-            )));
-        };
-        let variable_value = value.clone();
-        self.consume();
+        let value = self.parse_expression()?;
 
         Ok(ASTNode::Assignment {
             name: variable_name,
             var_type: variable_type,
-            value: variable_value,
+            value,
         })
     }
 }

@@ -5,6 +5,7 @@ use crate::runtime::domain::entities::variable::VariableRecord;
 use crate::runtime::domain::enums::ExecutionStatus;
 use crate::runtime::domain::exceptions::runtime_error::RuntimeError;
 use crate::runtime::helpers::dtos::{ExecuteProgramRequest, ExecutionReport};
+use crate::runtime::ports::input_reader::InputReader;
 use crate::runtime::ports::output_writer::OutputWriter;
 use crate::runtime::ports::symbol_repository::SymbolRepository;
 use crate::shared::enums::DataType;
@@ -13,11 +14,20 @@ use crate::shared::enums::DataType;
 pub struct ExecutionService {
     symbols: Box<dyn SymbolRepository>,
     output: Box<dyn OutputWriter>,
+    input: Box<dyn InputReader>,
 }
 
 impl ExecutionService {
-    pub fn new(symbols: Box<dyn SymbolRepository>, output: Box<dyn OutputWriter>) -> Self {
-        Self { symbols, output }
+    pub fn new(
+        symbols: Box<dyn SymbolRepository>,
+        output: Box<dyn OutputWriter>,
+        input: Box<dyn InputReader>,
+    ) -> Self {
+        Self {
+            symbols,
+            output,
+            input,
+        }
     }
 
     /// Executes all instructions sequentially, stopping on the first runtime error.
@@ -45,6 +55,10 @@ impl ExecutionService {
                 let value = self.evaluate(&expr)?;
                 self.output.write_line(&value)
             }
+            Instruction::Evaluate(expr) => {
+                self.evaluate(&expr)?;
+                Ok(())
+            }
             Instruction::Assign {
                 name,
                 var_type,
@@ -56,18 +70,19 @@ impl ExecutionService {
                         var_type,
                     }
                 })?;
+                let resolved_value = self.evaluate(&value)?;
 
                 self.symbols.save(VariableRecord {
                     name,
                     data_type,
-                    value,
+                    value: resolved_value,
                 });
                 Ok(())
             }
         }
     }
 
-    fn evaluate(&self, expr: &EvalExpr) -> Result<String, RuntimeError> {
+    fn evaluate(&mut self, expr: &EvalExpr) -> Result<String, RuntimeError> {
         match expr {
             EvalExpr::Variable(name) => self
                 .symbols
@@ -75,6 +90,13 @@ impl ExecutionService {
                 .map(|record| record.value.clone())
                 .ok_or_else(|| RuntimeError::UndefinedVariable(name.clone())),
             EvalExpr::StringLiteral(value) => Ok(value.clone()),
+            EvalExpr::InputCall(maybe_prompt) => {
+                if let Some(prompt_expr) = maybe_prompt {
+                    let prompt = self.evaluate(prompt_expr)?;
+                    self.output.write(&prompt)?;
+                }
+                self.input.read_line()
+            }
         }
     }
 }

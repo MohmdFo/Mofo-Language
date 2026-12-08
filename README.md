@@ -90,7 +90,13 @@ sudo dpkg -i mofo_0.1.0_amd64.deb
   ```mofo
   greeting: str = "Hello, World!"
   ```
-- **Printing**:
+- **Input (`inputf`)**:
+  Works like Python's `input([prompt])`: writes an optional prompt without a newline, reads one line from standard input, and strips the trailing newline.
+  ```mofo
+  name: str = inputf("Enter your name: ")
+  printf(name)
+  ```
+- **Printing (`printf`)**:
   ```mofo
   printf(expression)
   ```

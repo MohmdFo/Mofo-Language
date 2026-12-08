@@ -1,8 +1,9 @@
 use std::collections::HashMap;
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 use mofo_language::cli::mapper::program_to_instructions;
-use mofo_language::cli::runner::run_source_captured;
+use mofo_language::cli::runner::{run_source_captured, run_source_with_input};
 use mofo_language::compiler::adapters::wiring::build_compile_service::build_in_memory_compile_service;
 use mofo_language::compiler::domain::entities::token::Token;
 use mofo_language::compiler::domain::exceptions::compile_error::CompileError;
@@ -161,4 +162,74 @@ fn test_cli_binary_exit_codes_and_examples() {
     let missing_file = Command::new(bin).arg("does_not_exist.mofo").output().unwrap();
     assert!(!missing_file.status.success());
     assert!(String::from_utf8_lossy(&missing_file.stderr).contains("Error reading file"));
+}
+
+#[test]
+fn test_inputf_with_prompt_and_assignment() {
+    let source = "name: str = inputf(\"Name: \")\nprintf(name)";
+    let output = run_source_with_input(source, vec!["Alice\n".to_string()])
+        .expect("inputf with prompt should succeed");
+
+    assert_eq!(output.lines(), vec!["Alice"]);
+    assert_eq!(output.raw(), "Name: Alice\n");
+}
+
+#[test]
+fn test_inputf_without_prompt_variable_prompt_and_standalone() {
+    let source = "\
+prompt: str = \"Age: \"
+age: str = inputf(prompt)
+printf(inputf())
+inputf(\"Press enter...\")
+printf(age)";
+
+    let output = run_source_with_input(
+        source,
+        vec![
+            "25\r\n".to_string(),
+            "inline-input\n".to_string(),
+            "".to_string(),
+        ],
+    )
+    .expect("all inputf forms should succeed");
+
+    assert_eq!(output.lines(), vec!["inline-input", "25"]);
+    assert_eq!(output.raw(), "Age: inline-input\nPress enter...25\n");
+}
+
+#[test]
+fn test_inputf_eof_returns_runtime_error() {
+    let err = run_source_with_input("x: str = inputf()", Vec::new())
+        .expect_err("EOF on empty input must fail");
+
+    assert_eq!(
+        err.to_string(),
+        "Execution Error: Input error: EOF when reading a line"
+    );
+}
+
+#[test]
+fn test_cli_binary_inputf_stdin_piping() {
+    let bin = env!("CARGO_BIN_EXE_mofo");
+    let mut child = Command::new(bin)
+        .arg("examples/input_test.mofo")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to spawn mofo");
+
+    {
+        let stdin = child.stdin.as_mut().expect("failed to open stdin");
+        stdin
+            .write_all(b"Mohmd\r\n")
+            .expect("failed to write stdin");
+    }
+
+    let output = child.wait_with_output().expect("failed waiting on mofo");
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Enter your name: Mohmd\nExecution completed.\n"
+    );
 }

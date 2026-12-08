@@ -2,10 +2,11 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ASTNode {
     PrintStatement(Box<Expression>),
+    ExpressionStatement(Box<Expression>),
     Assignment {
         name: String,
         var_type: String,
-        value: String,
+        value: Expression,
     },
 }
 
@@ -14,6 +15,7 @@ pub enum ASTNode {
 pub enum Expression {
     Variable(String),
     StringLiteral(String),
+    InputCall(Option<Box<Expression>>),
 }
 
 /// Parsed program unit containing ordered statements.

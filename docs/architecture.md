@@ -31,12 +31,12 @@ src/
     │   ├── entities/                # VariableRecord, Instruction, EvalExpr
     │   ├── enums.rs                 # ExecutionStatus
     │   └── exceptions/              # RuntimeError
-    ├── ports/                       # SymbolRepository, OutputWriter traits
+    ├── ports/                       # SymbolRepository, OutputWriter, InputReader traits
     ├── services/                    # ExecutionService
     ├── helpers/                     # ExecuteProgramRequest, ExecutionReport
     └── adapters/
-        ├── memory/                  # InMemorySymbolRepository, BufferOutputWriter
-        ├── stdio/                   # StdoutOutputWriter
+        ├── memory/                  # InMemorySymbolRepository, BufferOutputWriter, InMemoryInputReader
+        ├── stdio/                   # StdoutOutputWriter, StdinInputReader
         └── wiring/                  # build_execution_service(), build_buffered_execution_service()
 ```
 

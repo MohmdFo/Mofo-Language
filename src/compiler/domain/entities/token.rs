@@ -2,6 +2,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
     KeywordPrintf,
+    KeywordInputf,
     Identifier(String),
     StringLiteral(String),
     Type(String),

@@ -6,6 +6,7 @@ pub enum RuntimeError {
     UndefinedVariable(String),
     UnsupportedType { name: String, var_type: String },
     OutputFailure(String),
+    InputFailure(String),
 }
 
 impl fmt::Display for RuntimeError {
@@ -16,6 +17,7 @@ impl fmt::Display for RuntimeError {
                 write!(f, "Unsupported type '{}' for variable '{}'.", var_type, name)
             }
             Self::OutputFailure(msg) => write!(f, "Output error: {}", msg),
+            Self::InputFailure(msg) => write!(f, "Input error: {}", msg),
         }
     }
 }

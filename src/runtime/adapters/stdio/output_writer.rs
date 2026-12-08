@@ -14,6 +14,14 @@ impl StdoutOutputWriter {
 }
 
 impl OutputWriter for StdoutOutputWriter {
+    fn write(&mut self, text: &str) -> Result<(), RuntimeError> {
+        let mut stdout = io::stdout().lock();
+        write!(stdout, "{}", text).map_err(|err| RuntimeError::OutputFailure(err.to_string()))?;
+        stdout
+            .flush()
+            .map_err(|err| RuntimeError::OutputFailure(err.to_string()))
+    }
+
     fn write_line(&mut self, line: &str) -> Result<(), RuntimeError> {
         let mut stdout = io::stdout().lock();
         writeln!(stdout, "{}", line).map_err(|err| RuntimeError::OutputFailure(err.to_string()))

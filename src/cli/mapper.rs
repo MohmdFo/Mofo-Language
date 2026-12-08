@@ -13,6 +13,7 @@ pub fn program_to_instructions(program: Program) -> Vec<Instruction> {
 fn map_statement(node: ASTNode) -> Instruction {
     match node {
         ASTNode::PrintStatement(expr) => Instruction::Print(map_expression(*expr)),
+        ASTNode::ExpressionStatement(expr) => Instruction::Evaluate(map_expression(*expr)),
         ASTNode::Assignment {
             name,
             var_type,
@@ -20,7 +21,7 @@ fn map_statement(node: ASTNode) -> Instruction {
         } => Instruction::Assign {
             name,
             var_type,
-            value,
+            value: map_expression(value),
         },
     }
 }
@@ -29,5 +30,8 @@ fn map_expression(expr: Expression) -> EvalExpr {
     match expr {
         Expression::Variable(name) => EvalExpr::Variable(name),
         Expression::StringLiteral(value) => EvalExpr::StringLiteral(value),
+        Expression::InputCall(prompt) => {
+            EvalExpr::InputCall(prompt.map(|inner| Box::new(map_expression(*inner))))
+        }
     }
 }

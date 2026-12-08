@@ -117,12 +117,11 @@ impl<'a> LexCursor<'a> {
         }
 
         let word = &self.input[start..self.position];
-        if word == "printf" {
-            Token::KeywordPrintf
-        } else if word == DataType::Str.as_str() {
-            Token::Type(word.to_string())
-        } else {
-            Token::Identifier(word.to_string())
+        match word {
+            "printf" => Token::KeywordPrintf,
+            "inputf" => Token::KeywordInputf,
+            t if t == DataType::Str.as_str() => Token::Type(word.to_string()),
+            _ => Token::Identifier(word.to_string()),
         }
     }
 }
