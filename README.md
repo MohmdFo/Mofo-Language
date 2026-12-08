@@ -13,8 +13,8 @@ Mofo Language is a static-typed, interpreted programming language inspired by Py
 ### From Source (Recommended)
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-username/mofo-language.git
-   cd mofo-language
+   git clone https://github.com/MohmdFo/Mofo-Language.git
+   cd Mofo-Language
    ```
 2. Build the project:
    ```bash
