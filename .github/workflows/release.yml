@@ -157,6 +157,13 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Package VS Code extension (.vsix)
+        working-directory: editors/vscode
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          npm version "${VERSION}" --no-git-tag-version --allow-same-version
+          npx --yes @vscode/vsce package --out "../../artifacts/mofo-language-${VERSION}.vsix"
+
       - name: Generate SHA256 checksums
         working-directory: artifacts
         run: sha256sum * > checksums.txt

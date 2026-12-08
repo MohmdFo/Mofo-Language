@@ -64,6 +64,14 @@ sudo dpkg -i mofo_0.2.0_amd64.deb
    Mofo Language 0.2.0
    ```
 
+### VS Code Extension (Syntax Highlighting & File Icon)
+1. Download `mofo-language-0.2.0.vsix` from [Releases](https://github.com/MohmdFo/Mofo-Language/releases) (or package [editors/vscode](editors/vscode) with `npx @vscode/vsce package`).
+2. Install in VS Code:
+   ```bash
+   code --install-extension mofo-language-0.2.0.vsix
+   ```
+3. To display the Mofo logo next to `.mofo` files in the Explorer sidebar, select **Mofo File Icons** under **Preferences: File Icon Theme** (or map `*.mofo` in your active icon theme).
+
 ## Usage
 
 ### Running a `.mofo` File

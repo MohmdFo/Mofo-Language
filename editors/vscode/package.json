@@ -1,0 +1,59 @@
+{
+  "name": "mofo-language",
+  "displayName": "Mofo Language",
+  "description": "Syntax highlighting, language support, and file icons for Mofo Language (.mofo).",
+  "version": "0.2.0",
+  "publisher": "MohmdFo",
+  "license": "MIT",
+  "icon": "icons/mofo.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MohmdFo/Mofo-Language.git"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Themes"
+  ],
+  "keywords": [
+    "mofo",
+    "mofo-language",
+    "syntax",
+    "icon"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "mofo",
+        "aliases": [
+          "Mofo",
+          "mofo"
+        ],
+        "extensions": [
+          ".mofo"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/mofo.png",
+          "dark": "./icons/mofo.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "mofo",
+        "scopeName": "source.mofo",
+        "path": "./syntaxes/mofo.tmLanguage.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "mofo-file-icon-theme",
+        "label": "Mofo File Icons",
+        "path": "./icons/mofo-icon-theme.json"
+      }
+    ]
+  }
+}

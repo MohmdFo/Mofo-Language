@@ -1,0 +1,13 @@
+{
+  "iconDefinitions": {
+    "_mofo": {
+      "iconPath": "./mofo.png"
+    }
+  },
+  "fileExtensions": {
+    "mofo": "_mofo"
+  },
+  "languageIds": {
+    "mofo": "_mofo"
+  }
+}

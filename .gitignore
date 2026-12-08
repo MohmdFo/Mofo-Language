@@ -4,3 +4,4 @@ setup.exe
 *.deb
 *.tar.gz
 *.zip
+*.vsix
