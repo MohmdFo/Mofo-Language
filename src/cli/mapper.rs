@@ -30,6 +30,7 @@ fn map_expression(expr: Expression) -> EvalExpr {
     match expr {
         Expression::Variable(name) => EvalExpr::Variable(name),
         Expression::StringLiteral(value) => EvalExpr::StringLiteral(value),
+        Expression::IntLiteral(value) => EvalExpr::IntLiteral(value),
         Expression::InputCall(prompt) => {
             EvalExpr::InputCall(prompt.map(|inner| Box::new(map_expression(*inner))))
         }

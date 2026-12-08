@@ -5,8 +5,8 @@ Mofo Language is a static-typed, interpreted programming language inspired by Py
 ## Features
 - **Static Typing**: Variables are declared with a type (e.g., `name: str = "value"`).
 - **Python-like Syntax**: Easy to read and write.
-- **Built-in `printf` Function**: Print output to the terminal.
-- **Variable Declaration and Usage**: Supports types like `str`.
+- **Built-in `printf` & `inputf` Functions**: Print output and read user input from the terminal.
+- **Variable Declaration and Usage**: Supports `str` and `int` static types.
 
 ## Installation
 
@@ -89,6 +89,8 @@ sudo dpkg -i mofo_0.1.0_amd64.deb
   Example:
   ```mofo
   greeting: str = "Hello, World!"
+  age: int = 25
+  offset: int = -5
   ```
 - **Input (`inputf`)**:
   Works like Python's `input([prompt])`: writes an optional prompt without a newline, reads one line from standard input, and strips the trailing newline.

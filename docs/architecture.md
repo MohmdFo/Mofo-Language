@@ -9,7 +9,7 @@ src/
 ├── lib.rs                           # Crate root exposing contexts & shared
 ├── main.rs                          # Thin binary entrypoint
 ├── shared/                          # Cross-cutting primitives (no business use-cases)
-│   ├── enums.rs                     # DataType (str)
+│   ├── enums.rs                     # DataType (str, int)
 │   └── errors.rs                    # MofoError & CLI exit codes
 ├── cli/                             # Driving CLI adapter & composition root
 │   ├── mapper.rs                    # Maps compiler AST -> runtime instructions
@@ -28,7 +28,7 @@ src/
 │       └── wiring/                  # build_compile_service(), build_in_memory_compile_service()
 └── runtime/                         # Bounded context: AST instructions -> execution
     ├── domain/
-    │   ├── entities/                # VariableRecord, Instruction, EvalExpr
+    │   ├── entities/                # Value, VariableRecord, Instruction, EvalExpr
     │   ├── enums.rs                 # ExecutionStatus
     │   └── exceptions/              # RuntimeError
     ├── ports/                       # SymbolRepository, OutputWriter, InputReader traits

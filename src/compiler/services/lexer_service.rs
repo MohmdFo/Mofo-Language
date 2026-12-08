@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use crate::compiler::domain::entities::token::Token;
 use crate::compiler::domain::exceptions::compile_error::CompileError;
 use crate::shared::enums::DataType;
@@ -77,7 +79,12 @@ impl<'a> LexCursor<'a> {
                 self.position += ch.len_utf8();
                 Ok(Token::Assign)
             }
+            '-' => {
+                self.position += ch.len_utf8();
+                Ok(Token::Minus)
+            }
             '"' => self.read_string(),
+            '0'..='9' => self.read_number(),
             'a'..='z' | 'A'..='Z' | '_' => Ok(self.read_identifier_or_type()),
             other => Err(CompileError::UnexpectedCharacter {
                 ch: other,
@@ -105,6 +112,31 @@ impl<'a> LexCursor<'a> {
         })
     }
 
+    fn read_number(&mut self) -> Result<Token, CompileError> {
+        let start = self.position;
+
+        while let Some(ch) = self.peek_char() {
+            if ch.is_ascii_digit() {
+                self.position += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+
+        if let Some(ch) = self.peek_char() {
+            if ch.is_alphabetic() || ch == '_' {
+                return Err(CompileError::UnexpectedCharacter {
+                    ch,
+                    byte_offset: self.position,
+                });
+            }
+        }
+
+        Ok(Token::IntLiteral(
+            self.input[start..self.position].to_string(),
+        ))
+    }
+
     fn read_identifier_or_type(&mut self) -> Token {
         let start = self.position;
 
@@ -120,7 +152,7 @@ impl<'a> LexCursor<'a> {
         match word {
             "printf" => Token::KeywordPrintf,
             "inputf" => Token::KeywordInputf,
-            t if t == DataType::Str.as_str() => Token::Type(word.to_string()),
+            _ if DataType::from_str(word).is_ok() => Token::Type(word.to_string()),
             _ => Token::Identifier(word.to_string()),
         }
     }

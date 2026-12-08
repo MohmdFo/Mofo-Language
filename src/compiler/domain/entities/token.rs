@@ -5,10 +5,12 @@ pub enum Token {
     KeywordInputf,
     Identifier(String),
     StringLiteral(String),
+    IntLiteral(String),
     Type(String),
     Colon,
     ParenOpen,
     ParenClose,
     Assign,
+    Minus,
     Eof,
 }

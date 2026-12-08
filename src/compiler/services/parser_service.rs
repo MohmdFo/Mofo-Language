@@ -96,6 +96,22 @@ impl<'a> ParseCursor<'a> {
                 self.consume();
                 Ok(expr)
             }
+            Some(Token::IntLiteral(raw)) => {
+                let raw_digits = raw.clone();
+                self.consume();
+                Self::parse_int_literal(&raw_digits, false)
+            }
+            Some(Token::Minus) => {
+                self.consume();
+                let Some(Token::IntLiteral(raw)) = self.current_token() else {
+                    return Err(CompileError::ParseError(
+                        "Expected an integer literal after '-'.".to_string(),
+                    ));
+                };
+                let raw_digits = raw.clone();
+                self.consume();
+                Self::parse_int_literal(&raw_digits, true)
+            }
             Some(Token::Identifier(name)) => {
                 let expr = Expression::Variable(name.clone());
                 self.consume();
@@ -103,10 +119,21 @@ impl<'a> ParseCursor<'a> {
             }
             Some(Token::KeywordInputf) => self.parse_input_call(),
             _ => Err(CompileError::ParseError(
-                "Expected a string literal, variable name, or 'inputf(...)' expression."
-                    .to_string(),
+                "Expected a literal, variable name, or 'inputf(...)' expression.".to_string(),
             )),
         }
+    }
+
+    fn parse_int_literal(digits: &str, negative: bool) -> Result<Expression, CompileError> {
+        let text = if negative {
+            format!("-{}", digits)
+        } else {
+            digits.to_string()
+        };
+
+        text.parse::<i64>()
+            .map(Expression::IntLiteral)
+            .map_err(|_| CompileError::ParseError(format!("Invalid integer literal '{}'.", text)))
     }
 
     fn parse_assignment(&mut self) -> Result<ASTNode, CompileError> {

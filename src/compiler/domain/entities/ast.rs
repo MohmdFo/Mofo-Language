@@ -15,6 +15,7 @@ pub enum ASTNode {
 pub enum Expression {
     Variable(String),
     StringLiteral(String),
+    IntLiteral(i64),
     InputCall(Option<Box<Expression>>),
 }
 

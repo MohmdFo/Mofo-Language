@@ -60,8 +60,13 @@ fn test_lexer_utf8_strings_and_errors() {
     ));
 
     assert!(matches!(
-        lexer.tokenize("x: str = 123"),
-        Err(CompileError::UnexpectedCharacter { ch: '1', .. })
+        lexer.tokenize("x: str = @"),
+        Err(CompileError::UnexpectedCharacter { ch: '@', .. })
+    ));
+
+    assert!(matches!(
+        lexer.tokenize("x: int = 123abc"),
+        Err(CompileError::UnexpectedCharacter { ch: 'a', .. })
     ));
 }
 
@@ -232,4 +237,51 @@ fn test_cli_binary_inputf_stdin_piping() {
         String::from_utf8_lossy(&output.stdout),
         "Enter your name: Mohmd\nExecution completed.\n"
     );
+}
+
+#[test]
+fn test_int_type_declarations_and_printing() {
+    let source = "\
+count: int = 42
+negative: int = -7
+copied: int = count
+printf(count)
+printf(negative)
+printf(copied)
+printf(100)
+printf(-1)";
+
+    let output = run_source_captured(source).expect("int program should execute");
+    assert_eq!(output, vec!["42", "-7", "42", "100", "-1"]);
+}
+
+#[test]
+fn test_int_type_mismatch_errors() {
+    let err_str_to_int = run_source_captured("age: int = \"25\"")
+        .expect_err("assigning str to int must fail");
+    assert_eq!(
+        err_str_to_int.to_string(),
+        "Execution Error: Type mismatch for variable 'age': expected 'int', got 'str'."
+    );
+
+    let err_int_to_str = run_source_captured("name: str = 25")
+        .expect_err("assigning int to str must fail");
+    assert_eq!(
+        err_int_to_str.to_string(),
+        "Execution Error: Type mismatch for variable 'name': expected 'str', got 'int'."
+    );
+
+    let err_inputf_to_int = run_source_with_input("age: int = inputf()", vec!["25".to_string()])
+        .expect_err("assigning inputf() str result to int must fail");
+    assert_eq!(
+        err_inputf_to_int.to_string(),
+        "Execution Error: Type mismatch for variable 'age': expected 'int', got 'str'."
+    );
+}
+
+#[test]
+fn test_int_literal_overflow_returns_parse_error() {
+    let err = run_source_captured("big: int = 99999999999999999999999")
+        .expect_err("overflowing i64 literal must fail");
+    assert!(err.to_string().contains("Invalid integer literal"));
 }

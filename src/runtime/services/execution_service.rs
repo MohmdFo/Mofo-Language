@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use crate::runtime::domain::entities::instruction::{EvalExpr, Instruction};
-use crate::runtime::domain::entities::variable::VariableRecord;
+use crate::runtime::domain::entities::variable::{Value, VariableRecord};
 use crate::runtime::domain::enums::ExecutionStatus;
 use crate::runtime::domain::exceptions::runtime_error::RuntimeError;
 use crate::runtime::helpers::dtos::{ExecuteProgramRequest, ExecutionReport};
@@ -53,7 +53,7 @@ impl ExecutionService {
         match instruction {
             Instruction::Print(expr) => {
                 let value = self.evaluate(&expr)?;
-                self.output.write_line(&value)
+                self.output.write_line(&value.to_string())
             }
             Instruction::Evaluate(expr) => {
                 self.evaluate(&expr)?;
@@ -64,17 +64,26 @@ impl ExecutionService {
                 var_type,
                 value,
             } => {
-                let data_type = DataType::from_str(&var_type).map_err(|_| {
+                let expected_type = DataType::from_str(&var_type).map_err(|_| {
                     RuntimeError::UnsupportedType {
                         name: name.clone(),
                         var_type,
                     }
                 })?;
                 let resolved_value = self.evaluate(&value)?;
+                let actual_type = resolved_value.data_type();
+
+                if actual_type != expected_type {
+                    return Err(RuntimeError::TypeMismatch {
+                        name,
+                        expected: expected_type,
+                        actual: actual_type,
+                    });
+                }
 
                 self.symbols.save(VariableRecord {
                     name,
-                    data_type,
+                    data_type: expected_type,
                     value: resolved_value,
                 });
                 Ok(())
@@ -82,20 +91,21 @@ impl ExecutionService {
         }
     }
 
-    fn evaluate(&mut self, expr: &EvalExpr) -> Result<String, RuntimeError> {
+    fn evaluate(&mut self, expr: &EvalExpr) -> Result<Value, RuntimeError> {
         match expr {
             EvalExpr::Variable(name) => self
                 .symbols
                 .get(name)
                 .map(|record| record.value.clone())
                 .ok_or_else(|| RuntimeError::UndefinedVariable(name.clone())),
-            EvalExpr::StringLiteral(value) => Ok(value.clone()),
+            EvalExpr::StringLiteral(value) => Ok(Value::Str(value.clone())),
+            EvalExpr::IntLiteral(value) => Ok(Value::Int(*value)),
             EvalExpr::InputCall(maybe_prompt) => {
                 if let Some(prompt_expr) = maybe_prompt {
                     let prompt = self.evaluate(prompt_expr)?;
-                    self.output.write(&prompt)?;
+                    self.output.write(&prompt.to_string())?;
                 }
-                self.input.read_line()
+                Ok(Value::Str(self.input.read_line()?))
             }
         }
     }

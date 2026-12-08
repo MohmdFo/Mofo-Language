@@ -2,9 +2,10 @@ use std::fmt;
 use std::str::FromStr;
 
 /// Cross-cutting static type identifiers supported by Mofo Language.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DataType {
     Str,
+    Int,
 }
 
 impl DataType {
@@ -12,6 +13,7 @@ impl DataType {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Str => "str",
+            Self::Int => "int",
         }
     }
 }
@@ -28,6 +30,7 @@ impl FromStr for DataType {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "str" => Ok(Self::Str),
+            "int" => Ok(Self::Int),
             other => Err(format!("Unsupported type '{}'.", other)),
         }
     }

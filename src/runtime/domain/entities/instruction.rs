@@ -15,5 +15,6 @@ pub enum Instruction {
 pub enum EvalExpr {
     Variable(String),
     StringLiteral(String),
+    IntLiteral(i64),
     InputCall(Option<Box<EvalExpr>>),
 }
