@@ -1,0 +1,181 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            build_deb: true
+            build_inno: false
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            build_deb: false
+            build_inno: false
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            build_deb: false
+            build_inno: false
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            build_deb: false
+            build_inno: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Run tests (native host targets)
+        if: matrix.target != 'x86_64-apple-darwin'
+        run: cargo test --locked --target ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package Unix archive (.tar.gz)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p dist/stage
+          cp "target/${{ matrix.target }}/release/mofo" dist/stage/mofo
+          cp README.md dist/stage/README.md
+          cp -r examples dist/stage/examples
+          tar -C dist/stage -czf "dist/mofo-${{ steps.version.outputs.version }}-${{ matrix.target }}.tar.gz" .
+
+      - name: Package Debian package (.deb)
+        if: matrix.build_deb
+        shell: bash
+        run: |
+          chmod +x packaging/linux/build-deb.sh
+          ./packaging/linux/build-deb.sh \
+            "${{ steps.version.outputs.version }}" \
+            "target/${{ matrix.target }}/release/mofo" \
+            dist
+
+      - name: Package Windows archive (.zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/mofo.exe" dist/stage/mofo.exe
+          Copy-Item README.md dist/stage/README.md
+          Copy-Item -Recurse examples dist/stage/examples
+          Compress-Archive -Path dist/stage/* -DestinationPath "dist/mofo-${{ steps.version.outputs.version }}-${{ matrix.target }}.zip"
+
+      - name: Build Windows installer (Inno Setup)
+        if: matrix.build_inno
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path target/release | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/mofo.exe" target/release/mofo.exe
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.version }}" mofo-setup.iss
+          Move-Item -Force dist/setup.exe "dist/mofo-${{ steps.version.outputs.version }}-windows-x86_64-setup.exe"
+
+      - name: Clean staging directory
+        shell: bash
+        run: rm -rf dist/stage
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: artifacts
+        run: sha256sum * > checksums.txt
+
+      - name: Render Homebrew formula
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          SHA_MAC_ARM=$(grep "mofo-${VERSION}-aarch64-apple-darwin.tar.gz" artifacts/checksums.txt | awk '{print $1}')
+          SHA_MAC_X64=$(grep "mofo-${VERSION}-x86_64-apple-darwin.tar.gz" artifacts/checksums.txt | awk '{print $1}')
+          SHA_LINUX_X64=$(grep "mofo-${VERSION}-x86_64-unknown-linux-gnu.tar.gz" artifacts/checksums.txt | awk '{print $1}')
+          chmod +x packaging/homebrew/render_formula.sh
+          ./packaging/homebrew/render_formula.sh \
+            "$VERSION" "$SHA_MAC_ARM" "$SHA_MAC_X64" "$SHA_LINUX_X64" \
+            > artifacts/mofo.rb
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "Mofo Language ${{ steps.version.outputs.tag }}"
+          generate_release_notes: true
+          files: artifacts/*

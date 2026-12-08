@@ -10,68 +10,55 @@ Mofo Language is a static-typed, interpreted programming language inspired by Py
 
 ## Installation
 
-### From Source (Recommended)
+### macOS & Linux (Install Script)
+```bash
+curl -fsSL https://raw.githubusercontent.com/MohmdFo/Mofo-Language/main/scripts/install.sh | sh
+```
+Optionally pin a version or custom directory:
+```bash
+MOFO_VERSION=0.1.0 MOFO_INSTALL_DIR="$HOME/.local/bin" \
+  curl -fsSL https://raw.githubusercontent.com/MohmdFo/Mofo-Language/main/scripts/install.sh | sh
+```
+
+### macOS & Linux (Homebrew)
+Once a GitHub release is published and `Formula/mofo.rb` is updated with its SHA256 checksums:
+```bash
+brew tap MohmdFo/mofo https://github.com/MohmdFo/Mofo-Language
+brew install MohmdFo/mofo/mofo
+```
+
+### Debian / Ubuntu (`.deb`)
+Download `mofo_<version>_amd64.deb` from [Releases](https://github.com/MohmdFo/Mofo-Language/releases) and install:
+```bash
+sudo dpkg -i mofo_0.1.0_amd64.deb
+```
+
+### Windows (Installer or `.zip`)
+1. Download `mofo-<version>-windows-x86_64-setup.exe` (or the `.zip` archive) from [Releases](https://github.com/MohmdFo/Mofo-Language/releases).
+2. Run the installer and follow the instructions.
+3. Add `C:\Program Files\MofoLanguage` to your `PATH` if needed, then verify:
+   ```powershell
+   mofo --version
+   ```
+
+### From Source (All Platforms via Cargo)
 1. Clone the repository:
    ```bash
    git clone https://github.com/MohmdFo/Mofo-Language.git
    cd Mofo-Language
    ```
-2. Build the project:
-   ```bash
-   cargo build --release
-   ```
-3. Install the language:
+2. Build and install:
    ```bash
    cargo install --path .
    ```
-4. Verify installation:
+3. Verify installation:
    ```bash
    mofo --version
    ```
    Expected output:
    ```plaintext
-   Mofo Language v0.1.0
+   Mofo Language 0.1.0
    ```
-
-### From Installer (Alternative)
-1. Download the latest `setup.exe` from the [Releases](#) section.
-2. Run the installer and follow the instructions.
-3. **Update PATH Manually**:
-   - **If using Git Bash or similar**:
-     1. Open the `.bashrc` or `.bash_profile` file in your home directory:
-        ```bash
-        nano ~/.bashrc
-        ```
-     2. Add the following line:
-        ```bash
-        export PATH=$PATH:/c/Program\ Files\ \(x86\)/MofoLanguage
-        ```
-     3. Save the file and reload it:
-        ```bash
-        source ~/.bashrc
-        ```
-     4. Test:
-        ```bash
-        mofo --version
-        ```
-
-   - **If using Windows Command Prompt or PowerShell**:
-     1. Open **Environment Variables**:
-        - Right-click on "This PC" or "My Computer" and select **Properties**.
-        - Click on **Advanced system settings**.
-        - In the **System Properties** window, go to the **Advanced** tab and click on **Environment Variables**.
-     2. Edit the `PATH` variable:
-        - In the **System Variables** section, find `Path` and click **Edit**.
-        - Add the Mofo Language installation directory, e.g.:
-          ```
-          C:\Program Files (x86)\MofoLanguage
-          ```
-        - Click **OK** to save the changes.
-     3. Restart your terminal or command prompt for changes to take effect.
-     4. Test:
-        ```bash
-        mofo --version
-        ```
 
 ## Usage
 

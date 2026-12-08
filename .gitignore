@@ -1,1 +1,6 @@
 /target
+/dist
+setup.exe
+*.deb
+*.tar.gz
+*.zip
